@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Özetleyici</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .main-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 2px dashed #007bff;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            background: #e6f3ff;
+            border-color: #0056b3;
+        }
+
+        .upload-area.dragover {
+            background: #cce5ff;
+            border-color: #004080;
+        }
+
+        .progress {
+            height: 25px;
+            border-radius: 12px;
+            background: #e9ecef;
+        }
+
+        .progress-bar {
+            border-radius: 12px;
+            background: linear-gradient(45deg, #28a745, #20c997);
+        }
+
+        .status-box {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        .result-box {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .error-box {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .btn-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            color: white;
+        }
+
+        .spinner-border-sm {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header -->
+        <div class="card mb-4">
+            <div class="header">
+                <h1><i class="fas fa-file-pdf"></i> PDF Summarizer</h1>
+                <p class="mb-0">Upload Your Pdf File And Summarize it with llama3.1:8b AI Model</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="upload-area" onclick="document.getElementById('pdfFile').click()">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                        <h4>Choose a PDF File</h4>
+                        <p class="text-muted mb-0">Drag the file here or click to open file explorer...</p>
+                        <small class="text-muted">Recommended max page is 100 due to models capabilities</small>
+                        <input type="file" id="pdfFile" name="pdf" accept=".pdf" style="display: none;" required>
+                    </div>
+
+                    <div id="selectedFile" class="mt-3" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="fas fa-file-pdf"></i> <span id="fileName"></span>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button type="submit" id="submitBtn" class="btn btn-custom btn-lg">
+                            <i class="fas fa-magic"></i> Summarize PDF
+                        </button>
+                        <button type="button" id="healthBtn" class="btn btn-outline-info btn-lg ms-2">
+                            <i class="fas fa-heartbeat"></i> System Check
+                        </button>
+                    </div>
+                </form>
+
+                <div id="progressSection" style="display: none;">
+                    <div class="status-box">
+                        <div class="d-flex align-items-center">
+                            <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                            <span id="statusText">Process Starting...</span>
+                        </div>
+
+                        <div class="progress mt-3">
+                            <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resultSection" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentTaskId = null;
+
+        document.getElementById('pdfFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('selectedFile').style.display = 'block';
+            }
+        });
+
+        const uploadArea = document.querySelector('.upload-area');
+
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                document.getElementById('pdfFile').files = files;
+                document.getElementById('fileName').textContent = files[0].name;
+                document.getElementById('selectedFile').style.display = 'block';
+            } else {
+                showError('Please select a valid PDF file.');
+            }
+        });
+
+        document.getElementById('healthBtn').addEventListener('click', function() {
+            fetch('/api/health')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Health check:', data);
+                if (data.status === 'healthy') {
+                    alert(`✅ System is healthy\n• Redis: ${data.redis_connected ? 'Connected' : 'Not Connected'}\n• Worker count: ${data.workers}`);
+                } else {
+                    alert(`❌ System has an issue\n${data.message}`);
+                }
+            })
+            .catch(error => {
+                console.error('Health check error:', error);
+                alert('❌ System check failed: ' + error.message);
+            });
+        });
+
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData();
+            const fileInput = document.getElementById('pdfFile');
+
+            if (!fileInput.files[0]) {
+                showError('Please select a PDF file.');
+                return;
+            }
+
+            formData.append('pdf', fileInput.files[0]);
+
+            document.getElementById('submitBtn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor...';
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+
+            fetch('/', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers.get('content-type'));
+                return response.json();
+            })
+            .then(data => {
+                console.log('Upload response:', data);
+                if (data.success) {
+                    currentTaskId = data.task_id;
+                    checkTaskStatus();
+                } else {
+                    showError(data.error || 'There was an unkown error.');
+                    resetUI();
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                showError('Server Failure: ' + error.message);
+                resetUI();
+            });
+        });
+
+        function checkTaskStatus() {
+            if (!currentTaskId) return;
+
+            console.log('Checking task status:', currentTaskId);
+
+            fetch(`/status/${currentTaskId}`)
+            .then(response => {
+                console.log('Status response status:', response.status);
+                console.log('Status response headers:', response.headers.get('content-type'));
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    console.error('Response is not JSON:', contentType);
+                    return response.text().then(text => {
+                        console.error('Response text:', text);
+                        throw new Error('Non-JSON response received');
+                    });
+                }
+
+                return response.json();
+            })
+            .then(data => {
+                console.log('Status data:', data);
+                updateProgress(data);
+
+                if (data.state === 'PENDING' || data.state === 'PROGRESS') {
+                    setTimeout(checkTaskStatus, 2000); // 2 saniye sonra tekrar kontrol et
+                } else if (data.state === 'SUCCESS') {
+                    showSuccess(data.result);
+                } else {
+                    showError(data.error || 'Process failed.');
+                    resetUI();
+                }
+            })
+            .catch(error => {
+                console.error('Status check error:', error);
+                showError('Status check failure: ' + error.message);
+                resetUI();
+            });
+        }
+
+        function updateProgress(data) {
+            const statusText = document.getElementById('statusText');
+            const progressBar = document.getElementById('progressBar');
+
+            if (data.state === 'PENDING') {
+                statusText.textContent = 'Waiting for task...';
+                progressBar.style.width = '10%';
+            } else if (data.state === 'PROGRESS') {
+                statusText.textContent = data.status || 'Processing...';
+                progressBar.style.width = (data.progress || 0) + '%';
+            }
+        }
+
+        function showSuccess(result) {
+            const resultSection = document.getElementById('resultSection');
+
+            let statsHtml = '';
+            if (result.summary_stats) {
+                const stats = result.summary_stats;
+                statsHtml = `
+                    <div class="stats">
+                        <div class="stat-item">
+                            <i class="fas fa-file-alt text-primary"></i>
+                            <h6 class="mt-2 mb-1">Original Length</h6>
+                            <small>${stats.original_length.toLocaleString()} characters</small>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-compress text-success"></i>
+                            <h6 class="mt-2 mb-1">Özet Uzunluk</h6>
+                            <small>${stats.summary_length.toLocaleString()} characters</small>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-percentage text-info"></i>
+                            <h6 class="mt-2 mb-1">Compression Rate</h6>
+                            <small>%${stats.compression_ratio}</small>
+                        </div>
+                        <div class="stat-item">
+                            <i class="fas fa-layer-group text-warning"></i>
+                            <h6 class="mt-2 mb-1">Chunks Processed</h6>
+                            <small>${stats.chunks_processed} chunks</small>
+                        </div>
+                    </div>
+                `;
+            }
+
+            resultSection.innerHTML = `
+                <div class="result-box">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-check-circle text-success me-2"></i>
+                        <h5 class="mb-0">Summarized Succesfully!</h5>
+                    </div>
+
+                    ${statsHtml}
+
+                    <div class="mt-4">
+                        <h6><i class="fas fa-file-pdf text-danger"></i> Summary Content:</h6>
+                        <div style="max-height: 300px; overflow-y: auto; background: white; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6;">
+                            <p style="white-space: pre-wrap; margin-bottom: 0; line-height: 1.6;">${result.summary}</p>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a href="/download/${result.pdf_filename}" class="btn btn-success btn-lg">
+                            <i class="fas fa-download"></i> Download PDF Summary
+                        </a>
+                        <button onclick="resetForm()" class="btn btn-outline-primary btn-lg ms-2">
+                            <i class="fas fa-plus"></i> New Summary
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            resultSection.style.display = 'block';
+            document.getElementById('progressSection').style.display = 'none';
+        }
+
+        function showError(message) {
+            const resultSection = document.getElementById('resultSection');
+
+            resultSection.innerHTML = `
+                <div class="error-box">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                        <h5 class="mb-0">Error</h5>
+                    </div>
+                    <p class="mb-3">${message}</p>
+                    <div class="text-center">
+                        <button onclick="resetForm()" class="btn btn-primary">
+                            <i class="fas fa-redo"></i> Try Again
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            resultSection.style.display = 'block';
+        }
+
+        function resetUI() {
+            document.getElementById('submitBtn').innerHTML = '<i class="fas fa-magic"></i> Summarize PDF';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('progressSection').style.display = 'none';
+        }
+
+        function resetForm() {
+            document.getElementById('uploadForm').reset();
+            document.getElementById('selectedFile').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('progressSection').style.display = 'none';
+            resetUI();
+            currentTaskId = null;
+        }
+    </script>
+</body>
+</html>

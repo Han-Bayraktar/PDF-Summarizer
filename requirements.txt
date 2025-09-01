@@ -1,0 +1,9 @@
+langdetect
+Flask
+celery
+redis
+PyPDF2
+reportlab
+ollama
+python-dotenv
+eventlet
