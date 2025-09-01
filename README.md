@@ -1,7 +1,7 @@
 # 📄 PDF Summarizer  
 
 > A modern web app to **summarize PDF files** using **Flask, Celery, Redis, and LLaMA 3.1 8B**.  
-
+> INFO: It takes around 15 minutes to summarize around 40 paged plain text pdf on a 4GB vram 16 GB ram and i5 10th gen cpu system. Better system recommended for quicker responses. If you have a high end PC you can try LLaMa 3.1:70B or different high end models.
 [➡️ **Go to Türkçe Version**](#-pdf-özetleyici)  
 
 ---
